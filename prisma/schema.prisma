@@ -1,0 +1,207 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ==========================================
+// USER MODEL
+// ==========================================
+
+model User {
+  id        Int       @id @default(autoincrement())
+  name      String?
+  email     String    @unique
+  password  String?
+  isAdmin   Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime? @updatedAt
+
+  profile  Profile?
+  promises Promise[]
+
+  //one to many
+  userTokens UserToken[]
+
+  @@map("users")
+}
+
+
+model UserToken{
+  id  Int @id @default(autoincrement())
+  token String @unique
+  userId Int
+  createdAt DateTime @default(now())
+  expiresAt DateTime @default(dbgenerated("(now() + interval '1 hour')")) @db.Timestamptz
+  updatedAt DateTime? @updatedAt
+
+  //user to userToken
+  user User @relation(fields: [userId], references: [id])
+}
+
+// ==========================================
+// PROFILE MODEL
+// ==========================================
+
+model Profile {
+  id           Int       @id @default(autoincrement())
+  bio          String?
+  fullName     String?
+  phoneNumber  String?
+  profileImage String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime? @updatedAt
+
+  userId Int  @unique
+  user   User @relation(fields: [userId], references: [id])
+
+  @@map("profiles")
+}
+
+// ==========================================
+// CATEGORY MODEL
+// ==========================================
+
+model Category {
+  id          Int       @id @default(autoincrement())
+  name        String
+  description String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime? @updatedAt
+
+  promises Promise[]
+
+  @@map("categories")
+}
+
+// ==========================================
+// ENUMS
+// ==========================================
+
+enum PromiseStatus {
+  PENDING
+  IN_PROGRESS
+  FULFILLED
+  MISSED
+  CANCELLED
+}
+
+enum PromisePriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum PromiseType {
+  ONE_TIME
+  CONTINUOUS
+}
+
+enum RecurrenceFrequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+// ==========================================
+// PROMISE MODEL
+// ==========================================
+
+model Promise {
+  id          Int     @id @default(autoincrement())
+  title       String
+  description String?
+
+  // Information about the person making the promise
+  fullName  String
+  gender    String
+  nextOfKin String?
+  address   String?
+
+  // Promise tracking
+  status              PromiseStatus      @default(PENDING)
+  priority            PromisePriority    @default(MEDIUM)
+  promiseType         PromiseType        @default(ONE_TIME)
+  recurrenceFrequency RecurrenceFrequency?
+
+  // Promise duration
+  startDate DateTime?
+  endDate   DateTime?
+
+  // Deadline and grace period settings
+  dailyDeadlineHour   Int?
+  dailyDeadlineMinute Int?
+  gracePeriodMinutes  Int    @default(120)
+  timeZone            String @default("Africa/Lagos")
+
+  // Completion information
+  dueDate        DateTime?
+  completedAt    DateTime?
+  fulfilledCount Int      @default(0)
+  cancelledCount Int      @default(0)
+  notes          String?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Category relationship
+  categoryId Int
+  category   Category @relation(fields: [categoryId], references: [id])
+
+  // User ownership
+  userId Int
+  user   User @relation(fields: [userId], references: [id])
+
+  // Promise occurrences
+  occurrences PromiseOccurrence[]
+
+  @@index([userId, status])
+  @@index([userId, dueDate])
+  @@index([categoryId])
+  @@map("promises")
+}
+
+// ==========================================
+// PROMISE OCCURRENCE MODEL
+// ==========================================
+
+model PromiseOccurrence {
+  id        Int           @id @default(autoincrement())
+  promiseId Int
+  dueDate   DateTime
+  status    PromiseStatus @default(PENDING)
+
+  // Individual occurrence deadline
+  deadlineAt    DateTime?
+  graceDeadline DateTime?
+
+  // Completion information
+  completedAt DateTime?
+
+  // Additional information
+  notes            String?
+  correctionReason String?
+  correctedAt      DateTime?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  // Promise relationship
+  promise Promise @relation(fields: [promiseId], references: [id], onDelete: Cascade)
+
+  // Constraints and indexes
+  @@unique([promiseId, dueDate])
+  @@index([promiseId, status])
+  @@index([status, graceDeadline])
+  @@map("promise_occurrences")
+}

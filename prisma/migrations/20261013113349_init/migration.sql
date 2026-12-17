@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "promises" ALTER COLUMN "nextOfKin" DROP NOT NULL,
+ALTER COLUMN "address" DROP NOT NULL;
