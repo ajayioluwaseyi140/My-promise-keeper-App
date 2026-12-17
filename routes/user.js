@@ -10,6 +10,8 @@ const argon = require("argon2");
 const adminProtect = require("../middleware/authAdmin");
 const authProtect = require("../middleware/auth"); 
 
+const { sendWelcomeEmail } = require("../services/mailServices");
+
 router.get("/allUsers", [authProtect, adminProtect], async (req, res, next) => {
   try {
     //getting info of users from database
@@ -127,7 +129,7 @@ router.post("/register", async (req, res, next) => {
       return res.status(400).json({ message: "profile not created" });
     }
 
-    await sendWelcomeEmail(email)
+    await sendWelcomeEmail(email);
 
     return res.status(201).json({ message: "user created successfully" });
   } catch (error) {
