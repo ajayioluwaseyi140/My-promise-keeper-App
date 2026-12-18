@@ -59,9 +59,10 @@ Create a `.env` file in the project root:
 DATABASE_URL="postgresql://USERNAME:PASSWORD@HOST:5432/DATABASE_NAME?schema=public"
 GOOGLE_CLIENT_ID="your-google-oauth-client-id"
 EMAIL_HOST="your-smtp-host"
-EMAIL_PORT=465
+EMAIL_PORT=587
 EMAIL_USER="your-smtp-user"
 EMAIL_PASSWORD="your-smtp-password"
+EMAIL_SECURE=false
 ```
 
 Application settings such as the server port, JWT secret, and frontend URL are loaded from `config/development.json` or `config/production.json`. Set `NODE_ENV` before running the application to select the appropriate configuration.

@@ -1,21 +1,28 @@
-const nodemailer = require("nodemailer");//company email service
+const nodemailer = require("nodemailer");
 
-//dispach email to user
+const port = Number(process.env.EMAIL_PORT || 465);
+const secure =
+    process.env.EMAIL_SECURE === undefined
+        ? port === 465
+        : process.env.EMAIL_SECURE === "true";
+
 const transporter = nodemailer.createTransport({
-    // service: "gmail",
     host: process.env.EMAIL_HOST,
-    port: process.env.EMAIL_PORT,
-    secure: true,
+    port,
+    secure,
     auth: {
         user: process.env.EMAIL_USER,
         pass: process.env.EMAIL_PASSWORD,
     },
-})
+    connectionTimeout: 20_000,
+    greetingTimeout: 20_000,
+    socketTimeout: 20_000,
+});
 
 const sendEmail = async ({to, subject, html}) => {
     try {
         await transporter.sendMail({
-            from: `Book App Store <${process.env.EMAIL_USER}>`,
+            from: `Promise Keeper <${process.env.EMAIL_USER}>`,
             to,
             subject,
             html,
@@ -23,7 +30,13 @@ const sendEmail = async ({to, subject, html}) => {
 
         console.log(`  Email sent to ${to}`);
     } catch (error) {
-        console.error(`failed to send email to ${to}`,);
+        console.error(
+            `Failed to send email to ${to}:`,
+            error.code,
+            error.command,
+            error.responseCode,
+            error.message
+        );
         throw error;
     }
 }
